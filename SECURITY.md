@@ -20,11 +20,13 @@ Only the latest release (or the latest `main`, while there is no release) gets s
 
 ## What is in scope
 
-TODO(secure-tree): the parts of numericaltop that touch files, the network, credentials or other programs.
+numericaltop reads its arguments from the command line and writes one text file: the path you give as `OUT.txt`. It uses no network, credentials or other programs. A crash or wrong write caused by those arguments is in scope, and so is a problem in how it uses numpy or scipy.
 
 ## What is not a vulnerability by itself
 
-TODO(secure-tree): known limits that are how it works.
+- Large grids take a lot of memory and time (it uses a direct sparse solve); choose the grid size you can afford.
+- It overwrites `OUT.txt` if that file exists.
+- Security problems in numpy or scipy themselves belong to those projects.
 
 ## Disclosure
 
