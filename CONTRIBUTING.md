@@ -5,14 +5,21 @@ commands; the [README](README.md) says what numericaltop does.
 
 ## Setup
 
-TODO(secure-tree): table of the main paths and what they are, plus what is needed to build.
+| Path | What it is |
+|---|---|
+| `numericaltop.py` | the solver: command line and `solve()` |
+| `test_numericaltop.py` | element stiffness checks and the 60 x 20 benchmark |
+| `requirements.txt` | numpy and scipy |
+
+You need Python 3.10 or newer: `pip install -r requirements.txt pytest`. Nothing gets built.
 
 ## Before you open a pull request
 
 These are what CI runs (`.github/workflows/`):
 
 ```sh
-TODO(secure-tree): the exact CI commands
+pip install -r requirements.txt pytest
+python -m pytest -q
 ```
 
 ## Conventions
