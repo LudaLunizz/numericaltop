@@ -7,11 +7,16 @@ commands; the [README](README.md) says what numericaltop does.
 
 | Path | What it is |
 |---|---|
-| `numericaltop.py` | the solver: command line and `solve()` |
-| `test_numericaltop.py` | element stiffness checks and the 60 x 20 benchmark |
-| `requirements.txt` | numpy and scipy |
+| `src/numericaltop/` | the solver package; `__main__.py` is the command line |
+| `tests/test_core.py` | unit tests and the published 60 x 20 benchmark |
+| `pyproject.toml` | package metadata; pytest finds `src/` through it |
+| `requirements.txt` | numpy and scipy, for CI |
 
-You need Python 3.10 or newer: `pip install -r requirements.txt pytest`. Nothing gets built.
+You need Python 3.10 or newer: `pip install -r requirements.txt pytest`.
+
+numericaltop is clean-room code (see the README). Please only contribute code you
+wrote yourself from the method, not code copied or translated from other
+topology-optimisation programs.
 
 ## Before you open a pull request
 

@@ -1,59 +1,123 @@
 # numericaltop
 
-A small, readable topology-optimisation reference solver in Python (NumPy + SciPy), MIT licensed.
+Clean-room Python reference implementation of SIMP (Solid Isotropic Material
+with Penalisation) topology optimisation for plane-stress continua, with the
+classic MBB half-beam benchmark. MIT licensed: free for anyone to use, also
+commercially.
 
-It solves the classic **MBB half beam**, the standard benchmark of density-based topology optimisation.
-It uses the SIMP method with a density filter and an optimality-criteria update, and lands on the
-results published for the well-known 88-line code. Use it to check your own solver against a known
-answer, or to read how the method works.
+The solver minimises compliance subject to a volume fraction constraint using:
 
-<!-- results table: compliance after the given number of iterations, volume 0.5, penalty 3 -->
-| Grid | Filter radius | Iterations | numericaltop compliance | Published 88-line result | Difference |
-|---|---|---|---|---|---|
-| 60 x 20 | 1.5 | 200 | 218.5865 | 218.587 | < 0.001 % |
-| 240 x 80 | 4 | 100 | 209.7226 | 209.7226 | 0 % |
+- bilinear plane-stress Q4 elements, element stiffness by 2x2 Gauss quadrature
+  of `B^T D B det(J)` (exact for rectangles),
+- sparse assembly and a sparse direct solve (`scipy.sparse.linalg.spsolve`),
+- SIMP interpolation `E(x) = Emin + x^p (E0 - Emin)`,
+- cone density filter or the classic sensitivity filter,
+- an optimality-criteria update with move limits and a bisection on the
+  Lagrange multiplier so the volume constraint is met.
 
-## Run it
+## Install
 
 ```bash
-pip install -r requirements.txt
-python numericaltop.py 60 20 0.5 3 1.5 200 density.txt
+python3 -m venv .venv
+.venv/bin/pip install -e .
 ```
 
-Arguments: `NX NY VOLUME PENALTY RMIN ITERATIONS OUT.txt`. `ITERATIONS = 0` runs until no density moves
-by more than 0.01. `OUT.txt` gets the filtered density as `NY` rows of `NX` numbers, top row first.
-It prints the iteration count, the final compliance, the volume and the last change.
+or simply `pip install .` (numpy and scipy are the only dependencies).
 
-From Python:
+## Usage
+
+Command line (solves the MBB beam and prints an ASCII density field):
+
+```bash
+numericaltop --nelx 60 --nely 20 --volfrac 0.5 --rmin 1.5 --filter sensitivity
+```
+
+As a library:
 
 ```python
-from numericaltop import solve
-iterations, compliance, density, change = solve(60, 20, 0.5, 3.0, 1.5, 200)
+from numericaltop import ascii_art, run_mbb_beam
+
+result = run_mbb_beam(60, 20, volfrac=0.5, penal=3.0, rmin=1.5,
+                      filter_type="sensitivity", verbose=False)
+print(result.compliance, result.iterations, result.converged)
+print(result.density)  # shape (nely, nelx), row 0 is the bottom row
 ```
 
-## What it does
+Useful options of `solve_simp` / the CLI: `--filter sensitivity|density|none`,
+`--move` (OC move limit, default 0.2), `--tol` (stop when the largest design
+change is below this), `--maxiter`, `--save field.csv`.
 
-- **Elements:** square bilinear plane-stress quads, E = 1, ν = 0.3. The element stiffness is computed
-  by 2 x 2 Gauss quadrature.
-- **Material model:** SIMP, E(x) = Emin + x^p (E0 − Emin) with Emin = 1e-9.
-- **Filter:** linear cone density filter of radius `RMIN`, applied as a convolution. The sensitivities
-  go back through it by the chain rule.
-- **Update:** optimality criteria with move limit 0.2 and a bisection on the volume multiplier.
-- **Problem:** the half beam, with the symmetry line on the left edge, a roller at the bottom right
-  corner and a unit load down at the top left corner.
+## MBB beam setup
 
-The direct sparse solve keeps it simple and exact; it is a reference, not a fast solver.
+Half model of the beam: `ux = 0` along the left symmetry edge, `uy = 0` at the
+bottom-right corner, a unit downward load at the top-left corner. Unit element
+size, unit thickness, `E0 = 1`, `Emin = 1e-9`, `nu = 0.3`.
 
-## Test
+## Results
+
+MBB beam, 60 x 20 elements, volfrac 0.5, penal 3, `E0 = 1`, `Emin = 1e-9`,
+`nu = 0.3`, OC move limit 0.2, stop when the largest design change is <= 0.01:
+
+| filter      | rmin | compliance | iterations |
+|-------------|------|-----------:|-----------:|
+| sensitivity | 2.4  |   216.8137 |        106 |
+| density     | 2.4  |   235.2132 |        106 |
+| sensitivity | 1.5  |   203.1925 |         94 |
+| density     | 1.5  |   219.1494 |        163 |
+
+The `rmin = 2.4` case is the setting of Figure 3 in the 88-line paper
+(`rmin = 0.04` times the design-domain width). The paper prints figures and
+timing tables rather than compliance values, so the reference used here is a
+published third-party replay of the unmodified 88-line code
+([stabileo.com](https://stabileo.com/en/research/optimization/andreassen-2011/)):
+**compliance 216.8137 after 106 iterations** for sensitivity filtering. This
+solver reproduces those numbers (see
+`tests/test_core.py::MBBBeamTest::test_published_benchmark`).
+
+The finite-element part is checked independently against a cantilever
+(200 x 20 unit elements, tip point load): tip deflection 4020.1 versus the
+Timoshenko estimate `PL^3/(3EI) + PL/(kGA)` = 4031.2 (-0.27 %).
+
+## Tests
 
 ```bash
-python -m pytest   # or: python test_numericaltop.py
+pip install -e . pytest
+python -m pytest -q
 ```
 
-## Background and credit
+## Clean-room history: why the code was replaced in 0.2.0
 
-numericaltop is written from the method as described in the literature. It contains no code from these
-papers' published programs:
+**numericaltop 0.1.0 (13 Dec 2026) was withdrawn after less than 24 hours and
+all of its code was replaced.** The reason:
+
+- 0.1.0 was written by an AI coding assistant that had, earlier in its working
+  session, seen the published 88-line MATLAB code. Even though the aim was our
+  own Python implementation, code written by someone (or something) that has
+  read the original cannot honestly be called clean-room.
+- It was never the intention to copy, steal or misuse anyone's code. When we
+  noticed, we stopped using it. The 0.1.0 code was only in use for under 24
+  hours.
+- 0.2.0 is a full rewrite, done in a separate sandbox that was set up for
+  exactly this kind of work: a fresh agent with no access to the 0.1.0 code or
+  to the 88-line program, working only from the published method descriptions
+  and the finite-element mathematics. Every source file was written before any
+  web lookup; the web was then used only to find published result numbers to
+  check against (one fix to the density-filter volume constraint followed from
+  the method as described in the 88-line paper).
+- The result matches the published reference numbers (table above), so 0.2.0
+  is a drop-in replacement in what it computes. Its Python interface is new
+  (see the CHANGELOG).
+
+Remarks:
+
+- Algorithms and mathematical methods as such are not protected by copyright;
+  a particular program's text is. A clean-room rewrite keeps the two apart.
+- Credit for the method goes to the papers below. numericaltop contains no
+  code from their published programs.
+- General information, not legal advice: for a publication or a commercial
+  product, have your own situation reviewed.
+
+## Background and credit
 
 - M. P. Bendsøe, O. Sigmund, *Topology Optimization: Theory, Methods and Applications*, Springer, 2003.
 - O. Sigmund, "A 99 line topology optimization code written in Matlab", *Struct. Multidisc. Optim.* 21,
@@ -64,4 +128,5 @@ papers' published programs:
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). Anyone may use, change and redistribute it, also
+commercially.
