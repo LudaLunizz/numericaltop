@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "numericaltop"
-version = "0.2.0"
+version = "0.2.1"
 description = "Clean-room Python reference implementation of SIMP topology optimisation (MBB beam)"
 readme = "README.md"
 license = "MIT"

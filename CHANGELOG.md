@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 (2026-12-19)
+
+The README now ends with a copyright line. No change in the code.
+
 ## 0.2.0 (2026-12-14)
 
 - **All code replaced by a clean-room implementation.** 0.1.0 was written by an AI assistant that had
