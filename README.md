@@ -134,3 +134,5 @@ Copyright © 2026 LudaLunizz.
 
 MIT, see [LICENSE](LICENSE). Anyone may use, change and redistribute it, also
 commercially.
+
+Contact: hello@ludalunizz.com.
