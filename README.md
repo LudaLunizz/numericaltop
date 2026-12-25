@@ -5,6 +5,8 @@ with Penalisation) topology optimisation for plane-stress continua, with the
 classic MBB half-beam benchmark. MIT licensed: free for anyone to use, also
 commercially.
 
+<img src="docs/demo.gif" width="860" alt="numericaltop solving the MBB beam: the density field forming over the SIMP iterations">
+
 The solver minimises compliance subject to a volume fraction constraint using:
 
 - bilinear plane-stress Q4 elements, element stiffness by 2x2 Gauss quadrature
